@@ -142,21 +142,15 @@ export function RecordPage({ id }: { id: string }) {
             )}
             {rec.discogs && (
               <a className="btn btn-ghost" href={rec.discogs.url} target="_blank" rel="noreferrer">
-                Discogs ↗
+                View on Discogs ↗
               </a>
             )}
             {rec.mbid && (
               <a className="btn btn-ghost" href={`https://musicbrainz.org/release/${rec.mbid}`} target="_blank" rel="noreferrer">
-                MusicBrainz ↗
+                View on MusicBrainz ↗
               </a>
             )}
           </div>
-          {rec.discogs && (rec.discogs.have || rec.discogs.want) ? (
-            <p className="muted small">
-              On Discogs: {rec.discogs.have?.toLocaleString('en')} collectors have it, {rec.discogs.want?.toLocaleString('en')} want it
-              {rec.discogs.rating ? ` · rated ${rec.discogs.rating}/5` : ''}.
-            </p>
-          ) : null}
         </div>
       </section>
 
@@ -260,7 +254,7 @@ export function RecordPage({ id }: { id: string }) {
               <input type="datetime-local" value={pastAt} max={toLocalIso(new Date()).slice(0, 16)} onChange={(e) => setPastAt(e.target.value)} />
             </label>
             <button className="btn btn-small" type="submit">
-              Add
+              Add this spin
             </button>
           </form>
           )}
@@ -352,6 +346,7 @@ function EditForm({ rec, onSave, onCancel }: { rec: VinylRecord; onSave: (patch:
       <label className="field span-2">
         <span>Notes</span>
         <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} />
+        <small className="field-hint">Anyone who can see your crate can read these, so leave out private details.</small>
       </label>
       <label className="field">
         <span>Genres (comma separated, best first)</span>

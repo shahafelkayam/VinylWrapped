@@ -2,9 +2,12 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useStore } from '../lib/store.tsx';
 import { navigate } from '../lib/router.ts';
-import { MIN_PASSWORD, USERNAME_RE, usernameAvailable } from '../lib/api.ts';
+import { MIN_PASSWORD, USERNAME_RE, usernameAvailable, type Visibility } from '../lib/api.ts';
+import { OPERATOR, TERMS_VERSION } from '../lib/legal.ts';
+import { VISIBILITY_LABEL } from './PeoplePage.tsx';
 import { Turntable } from '../components/Turntable.tsx';
 import { Notice, Stripes } from '../components/bits.tsx';
+import { LegalLinks, TermsCheckbox } from '../components/LegalLinks.tsx';
 
 type Tab = 'signin' | 'signup';
 
@@ -16,7 +19,7 @@ export function AuthPage({ returnTo, compact = false, initialTab = 'signin' }: {
   const done = () => navigate(returnTo ?? '/', { replace: true });
 
   return (
-    <div className={`login-page ${compact ? 'is-compact' : ''}`}>
+    <main className={`login-page ${compact ? 'is-compact' : ''}`}>
       <div className="login-art">
         <div className="logo logo-big">
           <span className="logo-vinyl">Vinyl</span>
@@ -39,11 +42,11 @@ export function AuthPage({ returnTo, compact = false, initialTab = 'signin' }: {
           </>
         ) : (
           <>
-            <div className="segmented ticket-tabs" role="tablist">
-              <button role="tab" aria-selected={tab === 'signin'} onClick={() => setTab('signin')}>
+            <div className="segmented ticket-tabs" role="group" aria-label="Sign in or create an account">
+              <button type="button" aria-pressed={tab === 'signin'} onClick={() => setTab('signin')}>
                 Sign in
               </button>
-              <button role="tab" aria-selected={tab === 'signup'} onClick={() => setTab('signup')}>
+              <button type="button" aria-pressed={tab === 'signup'} onClick={() => setTab('signup')}>
                 Sign up
               </button>
             </div>
@@ -61,7 +64,8 @@ export function AuthPage({ returnTo, compact = false, initialTab = 'signin' }: {
           </p>
         )}
       </div>
-    </div>
+      <LegalLinks />
+    </main>
   );
 }
 
@@ -112,7 +116,7 @@ function SignInForm({ onDone }: { onDone: () => void }) {
       </Field>
       {error && <Notice tone="error">{error}</Notice>}
       <button className="btn btn-block" type="submit" disabled={busy}>
-        {busy ? 'Checking your pass…' : 'Sign in'}
+        {busy ? 'Signing in…' : 'Sign in'}
       </button>
     </form>
   );
@@ -124,6 +128,8 @@ function SignUpForm({ onDone }: { onDone: () => void }) {
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [visibility, setVisibility] = useState<Visibility>('members');
+  const [agreed, setAgreed] = useState(false);
   const [available, setAvailable] = useState<boolean>();
   const [confirmEmail, setConfirmEmail] = useState(false);
   const name = username.trim().toLowerCase();
@@ -132,7 +138,8 @@ function SignUpForm({ onDone }: { onDone: () => void }) {
   const { busy, error, submit } = useSubmit(async () => {
     if (!nameOk) throw new Error('Usernames are 3–20 lowercase letters, numbers or underscores.');
     if (password.length < MIN_PASSWORD) throw new Error(`Use at least ${MIN_PASSWORD} characters for your password.`);
-    const ready = await signUp({ username: name, email, password, displayName });
+    if (!agreed) throw new Error('Please agree to the Terms of Use and Privacy Policy to create an account.');
+    const ready = await signUp({ username: name, email, password, displayName, visibility, termsVersion: TERMS_VERSION });
     if (ready) onDone();
     else setConfirmEmail(true);
   });
@@ -180,9 +187,27 @@ function SignUpForm({ onDone }: { onDone: () => void }) {
       <Field label="Password" hint={`At least ${MIN_PASSWORD} characters.`}>
         <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" minLength={MIN_PASSWORD} required />
       </Field>
+      <fieldset className="visibility">
+        <legend>Who can see your crate, stats and spin times?</legend>
+        {(['members', 'public', 'private'] as Visibility[]).map((v) => (
+          <label key={v} className={`visibility-option ${visibility === v ? 'is-selected' : ''}`}>
+            <input type="radio" name="signup-visibility" checked={visibility === v} onChange={() => setVisibility(v)} />
+            <span>
+              <strong>{VISIBILITY_LABEL[v].label}</strong>
+              <span className="muted">{VISIBILITY_LABEL[v].detail}</span>
+            </span>
+          </label>
+        ))}
+        <small className="field-hint">You can change this any time in Settings.</small>
+      </fieldset>
+      <p className="collection-notice">
+        A username, email and password are needed to open an account; a display name is optional. {OPERATOR.name} runs VinylWrapped and uses them only to run your account. They’re stored with Supabase, and you can see, correct, download or
+        delete your data any time in Settings. Questions: <a href={`mailto:${OPERATOR.email}`}>{OPERATOR.email}</a>
+      </p>
+      <TermsCheckbox checked={agreed} onChange={setAgreed} />
       {error && <Notice tone="error">{error}</Notice>}
       <button className="btn btn-block" type="submit" disabled={busy || available === false}>
-        {busy ? 'Printing your pass…' : 'Create account'}
+        {busy ? 'Creating your account…' : 'Create account'}
       </button>
     </form>
   );

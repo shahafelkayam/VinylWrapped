@@ -218,6 +218,69 @@ describe('who can change what', () => {
   });
 });
 
+describe('consent', () => {
+  const accepted = async (who: string, version: string) => (await as<{ ok: boolean }>({ user: who }, `select public.terms_accepted($1) as ok`, [version]))[0].ok;
+
+  it('records the version agreed to while signing up', async () => {
+    const erin = await signUp('erin', { terms_version: '2026-11-08' });
+    expect(await accepted(erin, '2026-11-08')).toBe(true);
+    expect(await accepted(erin, '2027-01-01')).toBe(false);
+  });
+
+  it('asks accounts without a record, and remembers once they agree', async () => {
+    expect(await accepted(bob, '2026-11-08')).toBe(false);
+    await as({ user: bob }, `select public.accept_terms($1)`, ['2026-11-08']);
+    await as({ user: bob }, `select public.accept_terms($1)`, ['2026-11-08']);
+    expect(await accepted(bob, '2026-11-08')).toBe(true);
+    expect(await accepted(dave, '2026-11-08')).toBe(false);
+  });
+
+  it('keeps consent records out of reach, and removes them with the account', async () => {
+    await as({ user: bob }, `select public.accept_terms($1)`, ['2026-11-08']);
+    await expect(as({ user: bob }, `select * from private.consents`)).rejects.toThrow(/permission denied/);
+    await expect(as('anon', `select public.accept_terms('x')`)).rejects.toThrow(/permission denied/);
+    await expect(as('anon', `select public.terms_accepted('x')`)).rejects.toThrow(/permission denied/);
+    await as({ user: bob }, `select public.delete_my_account()`);
+    expect((await db.query(`select 1 from private.consents where user_id = $1`, [bob])).rows).toEqual([]);
+  });
+
+  it('lets you choose your visibility while signing up', async () => {
+    const erin = await signUp('erin', { visibility: 'private' });
+    expect(await as({ user: erin }, `select visibility from public.profiles where id = auth.uid()`)).toEqual([{ visibility: 'private' }]);
+    await expect(signUp('frank', { visibility: 'everyone' })).rejects.toThrow(/visibility_values/);
+  });
+});
+
+describe('covers', () => {
+  it('no longer accepts images hosted by Discogs', async () => {
+    await expect(as({ user: dave }, `insert into public.records (id, data) values ('d', $1)`, [record('X', { coverUrl: 'https://i.discogs.com/a.jpg' })])).rejects.toThrow(/record_data_cover/);
+  });
+});
+
+describe('upgrading an existing database', () => {
+  it('keeps only the link from stored Discogs data, and drops covers hosted there', async () => {
+    const old = new PGlite();
+    await old.exec(SUPABASE_STANDIN);
+    const [first, ...rest] = readdirSync(MIGRATIONS).sort();
+    await old.exec(readFileSync(join(MIGRATIONS, first), 'utf8'));
+    const { rows } = await old.query<{ id: string }>(`insert into auth.users (email, raw_user_meta_data) values ('a@example.com', '{"username":"anna"}') returning id`);
+    const add = (id: string, data: string) => old.query(`insert into public.records (user_id, id, data) values ($1, $2, $3)`, [rows[0].id, id, data]);
+    await add('full', record('A', { discogs: { url: 'https://www.discogs.com/release/1', genres: ['Rock'], styles: ['Punk'], have: 5, want: 2, rating: 4.5 } }));
+    await add('nolink', record('B', { discogs: { have: 5 } }));
+    await add('pic', record('C', { coverUrl: 'https://i.discogs.com/a.jpg' }));
+    await add('caa', record('D', { coverUrl: 'https://coverartarchive.org/release/x/front-500' }));
+
+    for (const file of rest) await old.exec(readFileSync(join(MIGRATIONS, file), 'utf8'));
+
+    const data = async (id: string) => (await old.query<{ data: Record<string, unknown> }>(`select data from public.records where id = $1`, [id])).rows[0].data;
+    expect((await data('full')).discogs).toEqual({ url: 'https://www.discogs.com/release/1' });
+    expect(await data('nolink')).not.toHaveProperty('discogs');
+    expect(await data('pic')).not.toHaveProperty('coverUrl');
+    expect((await data('caa')).coverUrl).toBe('https://coverartarchive.org/release/x/front-500');
+    await old.close();
+  });
+});
+
 describe('username sign-in helpers', () => {
   it('turns a username into its email, for the server only', async () => {
     const [row] = await as<{ r: { allowed: boolean; email: string } }>('service', `select public.begin_login('ALICE') as r`);

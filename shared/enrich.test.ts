@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildRecord, pickTags, rankGenres, summarizeFormat, tracksOf } from './enrich.ts';
+import { buildRecord, discogsReleaseId, pickTags, rankGenres, summarizeFormat, tracksOf } from './enrich.ts';
 import type { MbRelease } from './musicbrainz.ts';
 
 const release: MbRelease = {
@@ -41,6 +41,12 @@ describe('enrichment helpers', () => {
 
   it('filters junk tags and genres out of tags', () => {
     expect(pickTags(['rock'], [[{ name: 'rock', count: 9 }, { name: '1969', count: 4 }, { name: 'vinyl', count: 3 }, { name: 'british', count: 2 }]])).toEqual(['british']);
+  });
+
+  it('only keeps a link to Discogs', () => {
+    expect(discogsReleaseId(release)).toBe('123');
+    const rec = buildRecord({ release, artists: new Map(), discogs: { url: 'https://www.discogs.com/release/123' } });
+    expect(rec.discogs).toEqual({ url: 'https://www.discogs.com/release/123' });
   });
 
   it('builds a record', () => {

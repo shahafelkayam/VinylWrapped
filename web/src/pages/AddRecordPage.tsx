@@ -159,7 +159,7 @@ export function AddRecordPage({ route }: { route: Route }) {
                 setSentId(undefined);
               }}
             >
-              Add another
+              Add another record
             </button>
           </div>
         </section>
@@ -178,11 +178,11 @@ export function AddRecordPage({ route }: { route: Route }) {
           </Notice>
         )}
         {mode === 'demo' && <Notice tone="warn">Demo mode: the record is added locally and disappears when you reload.</Notice>}
-        <div className="segmented" role="tablist">
-          <button role="tab" aria-selected={!manual} onClick={() => setManual(false)}>
+        <div className="segmented" role="group" aria-label="How to add a record">
+          <button type="button" aria-pressed={!manual} onClick={() => setManual(false)}>
             Search MusicBrainz
           </button>
-          <button role="tab" aria-selected={manual} onClick={() => setManual(true)}>
+          <button type="button" aria-pressed={manual} onClick={() => setManual(true)}>
             Enter manually
           </button>
         </div>
@@ -197,7 +197,7 @@ export function AddRecordPage({ route }: { route: Route }) {
           <form className="search-bar" onSubmit={search}>
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Album and artist, e.g. “kind of blue miles davis”" autoFocus aria-label="Search albums" />
             <button className="btn" type="submit" disabled={busy}>
-              Dig
+              Search
             </button>
           </form>
           {busy && <Spinner label="Flipping through the crates…" />}
@@ -241,7 +241,8 @@ export function AddRecordPage({ route }: { route: Route }) {
               {pressings && (
                 <>
                   {!pressings.some((p) => p.isVinyl) && <p className="muted small">No vinyl pressing listed on MusicBrainz yet; pick the closest release.</p>}
-                  <ul className="pressings" role="radiogroup">
+                  <div role="radiogroup" aria-label="Which pressing is yours?">
+                  <ul className="pressings">
                     {pressings
                       .filter((p) => showAll || p.isVinyl || !pressings.some((x) => x.isVinyl))
                       .slice(0, showAll ? 200 : 40)
@@ -260,6 +261,7 @@ export function AddRecordPage({ route }: { route: Route }) {
                         </li>
                       ))}
                   </ul>
+                  </div>
                   {pressings.some((p) => !p.isVinyl) && pressings.some((p) => p.isVinyl) && (
                     <button className="link-button" onClick={() => setShowAll((v) => !v)}>
                       {showAll ? 'Only vinyl' : `Show all ${pressings.length} releases (CD, digital…)`}
@@ -348,7 +350,8 @@ function ManualForm({
       </label>
       <label className="field">
         <span>Cover image URL</span>
-        <input value={f.coverUrl} onChange={set('coverUrl')} placeholder="https://…" />
+        <input value={f.coverUrl} onChange={set('coverUrl')} placeholder="https://coverartarchive.org/…" />
+        <small className="field-hint">Only links to the Cover Art Archive or Internet Archive work.</small>
       </label>
       <label className="field span-2">
         <span>Tag id</span>

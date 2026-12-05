@@ -1,4 +1,4 @@
-// Minimal MusicBrainz + Cover Art Archive + Discogs clients for enrichment.
+// Minimal MusicBrainz + Cover Art Archive clients for enrichment.
 // MusicBrainz asks for ≤ 1 request/second and, where possible, a descriptive User-Agent
 // (browsers don't let scripts set one, so the web app identifies itself by its Origin instead).
 
@@ -66,30 +66,20 @@ export interface CaaImage {
   thumbnails: Record<string, string | undefined>;
 }
 
-export interface DiscogsRelease {
-  uri?: string;
-  genres?: string[];
-  styles?: string[];
-  community?: { have?: number; want?: number; rating?: { average?: number } };
-}
-
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export interface ClientOptions {
   userAgent?: string;
-  discogsToken?: string;
   fetchImpl?: typeof fetch;
 }
 
 export class MusicBrainz {
   private last = 0;
   private readonly baseHeaders: Record<string, string>;
-  private readonly discogsToken?: string;
   private readonly fetchImpl: typeof fetch;
 
   constructor(opts: ClientOptions) {
     this.baseHeaders = opts.userAgent ? { 'User-Agent': opts.userAgent } : {};
-    this.discogsToken = opts.discogsToken;
     // Bound: browsers throw "Illegal invocation" when fetch is called as a method of another object.
     this.fetchImpl = opts.fetchImpl ?? ((input, init) => fetch(input, init));
   }
@@ -139,17 +129,5 @@ export class MusicBrainz {
       }
     }
     return undefined;
-  }
-
-  async discogs(releaseId: string): Promise<DiscogsRelease | undefined> {
-    try {
-      const headers: Record<string, string> = { ...this.baseHeaders };
-      if (this.discogsToken) headers.Authorization = `Discogs token=${this.discogsToken}`;
-      const res = await this.fetchImpl(`https://api.discogs.com/releases/${releaseId}`, { headers });
-      if (!res.ok) return undefined;
-      return (await res.json()) as DiscogsRelease;
-    } catch {
-      return undefined;
-    }
   }
 }

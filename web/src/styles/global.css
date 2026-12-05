@@ -10,7 +10,7 @@
   --card: #fbf5e8;
   --ink: #1d1611;
   --ink-2: #5a4c3f;
-  --ink-3: #7d6d5b;
+  --ink-3: #6a5b4a;
   --line: #e6dcc8;
   --rule: #cbbda5;
   --rust: #c4501f;
@@ -161,7 +161,29 @@ textarea {
 
 main {
   flex: 1;
-  padding-bottom: 5.5rem;
+}
+
+main:focus {
+  outline: none;
+}
+
+.skip-link {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 40;
+  padding: 0.5rem 0.9rem;
+  border: var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 700;
+  cursor: pointer;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
 }
 
 .page {
@@ -281,11 +303,18 @@ main {
 }
 
 .logo-big .logo-vinyl {
-  font-size: clamp(2.6rem, 8vw, 4rem);
+  font-size: clamp(2.1rem, 11vw, 4rem);
 }
 
 .logo-big .logo-wrapped {
-  font-size: clamp(2.2rem, 7vw, 3.5rem);
+  font-size: clamp(1.75rem, 9vw, 3.5rem);
+}
+
+/* The narrowest phones need the room for the Sign in button. */
+@media (max-width: 340px) {
+  .logo .logo-disc {
+    display: none;
+  }
 }
 
 .nav {
@@ -392,7 +421,7 @@ main {
   align-items: flex-start;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 860px) {
   /* backdrop-filter would become the containing block of the fixed tab bar */
   .topbar {
     backdrop-filter: none;
@@ -411,18 +440,18 @@ main {
     border-radius: 18px;
     box-shadow: 0 6px 24px rgb(0 0 0 / 0.25);
   }
-  .nav-link {
+  .nav .nav-link {
     flex-direction: column;
     gap: 0.1rem;
     padding: 0.35rem 0.5rem;
     font-size: 0.66rem;
     color: var(--paper);
   }
-  .nav-link:hover {
+  .nav .nav-link:hover {
     color: var(--paper);
     border-color: transparent;
   }
-  .nav-link[aria-current='page'] {
+  .nav .nav-link[aria-current='page'] {
     background: var(--rust);
     color: #fff;
   }
@@ -462,7 +491,8 @@ main {
 .footer {
   display: flex;
   justify-content: space-between;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
   width: min(1180px, 100% - 2rem);
   margin: 3rem auto 0;
   padding: 1rem 0 1.5rem;
@@ -470,6 +500,13 @@ main {
   font-family: var(--font-mono);
   font-size: 0.75rem;
   color: var(--ink-3);
+}
+
+@media (max-width: 860px) {
+  /* Keeps the legal links, and the last lines of every page, clear of the fixed tab bar. */
+  .footer {
+    padding-bottom: 6.5rem;
+  }
 }
 
 /* ---------- Cards & controls ---------- */
@@ -521,8 +558,7 @@ main {
   cursor: pointer;
 }
 
-.view-toggle:hover,
-.view-toggle[aria-pressed='true'] {
+.view-toggle:hover {
   border-color: var(--ink);
   color: var(--ink);
 }
@@ -830,7 +866,7 @@ select {
   cursor: pointer;
 }
 
-.segmented button[aria-selected='true'] {
+.segmented button[aria-pressed='true'] {
   background: var(--ink);
   color: var(--paper);
 }
@@ -884,7 +920,7 @@ select {
   background: linear-gradient(#fff, #efe4cf);
 }
 
-.tape-key[aria-checked='true'] {
+.tape-key[aria-pressed='true'] {
   background: linear-gradient(var(--rust-deep), var(--rust));
   color: #fff;
   transform: translateY(3px);
@@ -1661,6 +1697,8 @@ svg .hit:focus-visible {
   display: grid;
   grid-template-columns: 1fr;
   gap: 1.75rem;
+  /* The disc slides out rotated: its square box pokes past the page edge even though the disc itself doesn't. */
+  overflow-x: clip;
 }
 
 @media (min-width: 820px) {
@@ -2335,7 +2373,7 @@ svg .hit:focus-visible {
   background: var(--card);
 }
 
-.chip-year[aria-selected='true'] {
+.chip-year[aria-current='page'] {
   background: var(--ink);
   color: var(--paper);
 }
@@ -2480,10 +2518,11 @@ svg .hit:focus-visible {
   background: radial-gradient(circle at 50% 35%, #3a2418, #120b08 70%);
 }
 .story.tone-sunset {
-  background: linear-gradient(170deg, #f2b950 0%, #e98a4e 35%, #c4501f 70%, #6b2d2d 100%);
+  /* Burnt rather than golden: the cream text needs 4.5:1 against every part of the sky. */
+  background: linear-gradient(170deg, #b5481a 0%, #a43f17 50%, #6b2d2d 100%);
 }
 .story.tone-teal {
-  background: radial-gradient(circle at 20% 10%, #1aa396, #0b5c56 55%, #072f2c);
+  background: radial-gradient(circle at 20% 10%, #12776d, #0b5c56 55%, #072f2c);
 }
 .story.tone-maroon {
   background: radial-gradient(circle at 80% 0%, #a1443a, #6b2d2d 50%, #3a1515);
@@ -2501,7 +2540,7 @@ svg .hit:focus-visible {
   position: absolute;
   top: max(0.8rem, env(safe-area-inset-top));
   left: 0.8rem;
-  right: 3.5rem;
+  right: 0.8rem;
   display: flex;
   gap: 4px;
   z-index: 3;
@@ -2543,19 +2582,41 @@ svg .hit:focus-visible {
   }
 }
 
-.story-close {
+.story-controls {
   position: absolute;
-  top: max(0.4rem, env(safe-area-inset-top));
+  top: calc(max(0.8rem, env(safe-area-inset-top)) + 0.7rem);
   right: 0.6rem;
   z-index: 4;
+  display: flex;
+  gap: 0.3rem;
+}
+
+.story-button {
+  display: grid;
+  place-items: center;
   width: 2.4rem;
   height: 2.4rem;
+  padding: 0;
   border-radius: 50%;
   border: none;
   background: rgb(0 0 0 / 0.25);
   color: inherit;
   font-size: 1rem;
   cursor: pointer;
+}
+
+.story-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.story-button svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.story:focus {
+  outline: none;
 }
 
 .story-tap {
@@ -2569,7 +2630,7 @@ svg .hit:focus-visible {
   z-index: 1;
   width: min(560px, 100%);
   max-height: 100%;
-  padding: 3.5rem 1.6rem 2rem;
+  padding: 4.2rem 1.6rem 2rem;
   overflow: hidden;
 }
 
@@ -2616,7 +2677,6 @@ svg .hit:focus-visible {
   letter-spacing: 0.14em;
   text-transform: uppercase;
   margin: 0;
-  opacity: 0.85;
 }
 
 .slide-huge {
@@ -3026,7 +3086,7 @@ svg .hit:focus-visible {
   margin-left: auto;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 860px) {
   .profile-tabs {
     margin-left: 0;
     width: 100%;
@@ -3036,4 +3096,220 @@ svg .hit:focus-visible {
 .ticket .notice,
 form.card .notice {
   margin-bottom: 0.8rem;
+}
+
+/* ---------- Consent & legal ---------- */
+
+.consent-banner {
+  position: sticky;
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1.25rem;
+  width: min(1180px, 100% - 1.5rem);
+  margin: 0.75rem auto;
+  padding: 0.8rem 1rem;
+  background: var(--card);
+  border: var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  font-size: 0.88rem;
+}
+
+.consent-banner p {
+  flex: 1 1 26rem;
+  margin: 0;
+}
+
+/* Sits above the tab bar on pages that have one. */
+@media (max-width: 860px) {
+  .app ~ .consent-banner {
+    bottom: calc(max(0.75rem, env(safe-area-inset-bottom)) + 4.2rem);
+  }
+}
+
+.cover-choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin: 0.5rem 0 0.8rem;
+}
+
+.cover-choice p {
+  margin: 0;
+  font-weight: 600;
+}
+
+.consent-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  margin: 0.2rem 0 0.9rem;
+  font-size: 0.9rem;
+}
+
+.consent-check input {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-top: 0.15rem;
+}
+
+.collection-notice {
+  margin: 0 0 0.75rem;
+  font-size: 0.8rem;
+  color: var(--ink-2);
+}
+
+.gate-exit {
+  margin: 1rem 0 0;
+}
+
+.legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.9rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+
+.legal-links a {
+  padding: 0.2rem 0;
+}
+
+.login-page > .legal-links,
+.spin-page > .legal-links {
+  justify-content: center;
+  grid-column: 1 / -1;
+}
+
+.spin-page > .legal-links {
+  margin-top: 2rem;
+}
+
+.spin-page > .legal-links a {
+  color: #f3e9d4;
+}
+
+.spin-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.legal-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-bottom: 1rem;
+}
+
+.legal-lang {
+  margin-inline-start: auto;
+}
+
+.legal-doc h1 {
+  margin-bottom: 0.2em;
+}
+
+.legal-doc section {
+  margin-top: 1.4rem;
+}
+
+.legal-doc h2 {
+  margin-bottom: 0.4em;
+}
+
+.legal-doc ul {
+  margin: 0 0 0.8em;
+  padding-inline-start: 1.3rem;
+}
+
+.legal-doc li {
+  margin-bottom: 0.35rem;
+}
+
+.legal-table-wrap {
+  margin-bottom: 0.8rem;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+}
+
+.legal-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.legal-table th,
+.legal-table td {
+  padding: 0.5rem 0.65rem;
+  text-align: start;
+  vertical-align: top;
+  border-bottom: 1px solid var(--line);
+}
+
+.legal-table tr:last-child td {
+  border-bottom: none;
+}
+
+.legal-table code {
+  white-space: nowrap;
+}
+
+.legal-table th {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  background: var(--paper);
+}
+
+/* On phones each row becomes a small card, so nothing needs sideways scrolling. */
+@media (max-width: 560px) {
+  .legal-table,
+  .legal-table tbody,
+  .legal-table tr,
+  .legal-table td {
+    display: block;
+  }
+  .legal-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .legal-table tr {
+    padding: 0.6rem 0.75rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .legal-table tr:last-child {
+    border-bottom: none;
+  }
+  .legal-table td {
+    padding: 0.1rem 0;
+    border-bottom: none;
+  }
+  .legal-table td:first-child {
+    font-weight: 700;
+  }
+  .legal-table td:not(:first-child)::before {
+    content: attr(data-label) ': ';
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+}
+
+/* The display fonts have no Hebrew letters. */
+.legal-page [lang='he'] h1,
+.legal-page [lang='he'] h2 {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  letter-spacing: 0;
 }

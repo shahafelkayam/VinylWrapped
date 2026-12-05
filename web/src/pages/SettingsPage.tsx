@@ -6,10 +6,11 @@ import { tagUrl } from '../lib/config.ts';
 import { MIN_PASSWORD, updatePassword, USERNAME_RE, type Visibility } from '../lib/api.ts';
 import { Notice } from '../components/bits.tsx';
 import { plural } from '../lib/format.ts';
+import { CoverChoice } from '../components/Consent.tsx';
 import { VISIBILITY_LABEL } from './PeoplePage.tsx';
 
 export function SettingsPage({ route }: { route: Route }) {
-  const { mode, settings, updateSettings, library } = useStore();
+  const { mode, me, settings, updateSettings, library } = useStore();
   const section = route.query.get('section');
   const example = Object.keys(library.records)[0] ?? 'abbey-road';
 
@@ -18,7 +19,8 @@ export function SettingsPage({ route }: { route: Route }) {
   }, [section]);
 
   const exportData = () => {
-    const blob = new Blob([JSON.stringify(library, null, 2)], { type: 'application/json' });
+    const account = me && { username: me.username, displayName: me.displayName, email: me.email, visibility: me.visibility, joined: me.createdAt };
+    const blob = new Blob([JSON.stringify({ ...(account ? { account } : {}), ...library }, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = `vinylwrapped-${new Date().toISOString().slice(0, 10)}.json`;
@@ -105,6 +107,12 @@ export function SettingsPage({ route }: { route: Route }) {
         <p className="muted small">
           <a href={href('/')}>Back to your stats</a>
         </p>
+      </section>
+
+      <section className="card" id="privacy-choices">
+        <h2>Privacy choices</h2>
+        <p>Album covers load from the Internet Archive, which can see your IP address when they do. Without them you’ll see drawn sleeves instead.</p>
+        <CoverChoice />
       </section>
     </div>
   );
@@ -249,7 +257,7 @@ function AccountSettings() {
           <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" minLength={MIN_PASSWORD} />
         </label>
         <button className="btn btn-small" type="submit" disabled={pw.busy || !password}>
-          Change
+          Change password
         </button>
       </form>
       {pw.message && <Notice tone={pw.message.tone}>{pw.message.text}</Notice>}
@@ -278,7 +286,7 @@ function AccountSettings() {
             })
           }
         >
-          {del.busy ? 'Deleting…' : 'Delete everything'}
+          {del.busy ? 'Deleting…' : 'Delete my account permanently'}
         </button>
       </details>
     </section>

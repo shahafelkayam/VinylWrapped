@@ -80,7 +80,7 @@ export function SectionTitle({ kicker, children }: { kicker?: string; children: 
   );
 }
 
-export function CopyButton({ text, label = 'Copy' }: { text: string; label?: string }) {
+export function CopyButton({ text, label = 'Copy link' }: { text: string; label?: string }) {
   return (
     <button
       type="button"

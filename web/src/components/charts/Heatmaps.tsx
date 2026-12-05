@@ -38,6 +38,7 @@ export function WeekHourHeatmap({ heat }: { heat: number[][] }) {
                 key={h}
                 className="heat-cell hit"
                 style={{ background: rampColor(v, max) }}
+                role="img"
                 {...tip.bind({ value: `${v} spin${v === 1 ? '' : 's'}`, label: `${WEEKDAY_LONG[d]}s, ${formatHour(h)}` })}
               />
             ))}
@@ -109,6 +110,7 @@ export function CalendarHeatmap({ daily, range }: { daily: Map<string, number>; 
                 rx={2}
                 fill={rampColor(v, max)}
                 className="hit"
+                role="img"
                 {...tip.bind({ value: `${v} spin${v === 1 ? '' : 's'}`, label: formatDate(date) })}
               />
             );

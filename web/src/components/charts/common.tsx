@@ -97,7 +97,8 @@ export interface TableData {
 
 export function DataTable({ columns, rows }: TableData) {
   return (
-    <div className="data-table-wrap">
+    // Focusable so keyboards can scroll it, since nothing inside can take focus.
+    <div className="data-table-wrap" tabIndex={0} role="region" aria-label={`Table: ${columns.join(', ')}`}>
       <table className="data-table">
         <thead>
           <tr>
@@ -146,8 +147,8 @@ export function ChartCard({ kicker, title, subtitle, table, className = '', chil
           {subtitle && <p className="card-sub">{subtitle}</p>}
         </div>
         {table && (
-          <button type="button" className="view-toggle" aria-pressed={asTable} onClick={() => setAsTable((v) => !v)}>
-            {asTable ? 'Chart' : 'Table'}
+          <button type="button" className="view-toggle" onClick={() => setAsTable((v) => !v)}>
+            {asTable ? 'Show chart' : 'Show table'}
           </button>
         )}
       </header>

@@ -2,7 +2,7 @@
   "id": "./",
   "name": "VinylWrapped",
   "short_name": "VinylWrapped",
-  "description": "Spotify-Wrapped-style stats for the records you actually spin.",
+  "description": "Year-in-review stats for the records you actually spin.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -1,6 +1,6 @@
 # VinylWrapped
 
-**Spotify Wrapped for the records you actually spin.** Stick a cheap NFC tag on each record and tap it with your iPhone when the needle drops. VinylWrapped logs the spin. Over time you get your top records, artists, genres, labels and decades, a listening clock, streaks, records gathering dust, a "listening personality", and a story-style **Wrapped** for every year.
+**Year-in-review stats for the records you actually spin.** Stick a cheap NFC tag on each record and tap it with your iPhone when the needle drops. VinylWrapped logs the spin. Over time you get your top records, artists, genres, labels and decades, a listening clock, streaks, records gathering dust, a "listening personality", and a story-style **Wrapped** for every year.
 
 It's a shared site: anyone can **sign up with a username and password**, keep their own crate, and **browse other listeners' stats and Wrapped**. Each person decides who can see their crate.
 
@@ -19,14 +19,14 @@ flowchart LR
     fn["auth-login function<br/>username → session"]
     db[("Postgres<br/>row-level security")]
   end
-  app -->|record details| mb["MusicBrainz · Cover Art Archive · Discogs"]
+  app -->|record details| mb["MusicBrainz · Cover Art Archive"]
   gh["GitHub Actions"] -->|tests, deploy site| app
   gh -->|migrations, deploy function, keep-awake ping| sb
 ```
 
 - **GitHub** holds the code. **Pages** hosts the website, and **Actions** runs everything operational: tests, deploying the site, applying database changes, deploying the sign-in function, and a ping that keeps the free database awake.
 - **[Supabase](https://supabase.com)** (free tier) provides accounts and a Postgres database. GitHub can't do this part: Pages only serves files, and Actions can't answer a login request. Putting a GitHub token in a public site would let anyone take over the repository.
-- **The browser** computes all the stats (`shared/stats.ts`). It also fetches record details (genres, tracklist, pressing, artist origins, cover art, Discogs styles) straight from MusicBrainz when you add a record.
+- **The browser** computes all the stats (`shared/stats.ts`). It also fetches record details (genres, tracklist, pressing, artist origins, cover art) straight from MusicBrainz when you add a record.
 
 ## Security
 
@@ -36,7 +36,7 @@ Everything sensitive is enforced by the database itself, not by the website. A m
 - **Emails** stay in Supabase Auth's private table. Nobody else can read them, and they aren't exposed through the API. Username sign-in goes through a small server-side function (`supabase/functions/auth-login`). It looks up the email with a secret key that never reaches the browser, and gives the same answer for "no such user" and "wrong password".
 - **Row-level security on every table:** you can only add, change or delete *your own* records and spins. You can't even name another user as the owner of a row.
 - **Visibility:** each profile is **Public** (anyone with the link), **Members** (signed-in users, the default) or **Private** (only you). The same rules decide what the People page lists and counts.
-- **Abuse limits:** usernames are validated and some names are reserved, records are size-checked, and each account is capped at 5,000 records and 100,000 spins. Cover images may only come from the Cover Art Archive or Discogs, so a profile can't load tracking images from arbitrary sites when someone views it.
+- **Abuse limits:** usernames are validated and some names are reserved, records are size-checked, and each account is capped at 5,000 records and 100,000 spins. Cover images may only come from the Cover Art Archive, so a profile can't load tracking images from arbitrary sites when someone views it.
 - **Secrets:** the database password and access token live in encrypted GitHub Secrets. The site's Supabase URL and *publishable* key are public by design; on their own they grant nothing that the security rules don't allow.
 - **Tested:** `supabase/tests/database.test.ts` runs the real migration in an in-process Postgres and attacks it from each role: signed out, members, other users, the server. The Database workflow runs those tests before every migration.
 
@@ -72,6 +72,16 @@ In your repository's *Settings → Secrets and variables → Actions*:
 4. Open the site and **sign up**.
 
 From then on, pushing to `main` redeploys automatically. Changes under `supabase/` also re-run the Database workflow, and the *Keep database awake* workflow pings Supabase every three days. Free projects pause after a week without activity.
+
+## Legal pages
+
+The site has a Privacy Policy, Cookie Policy, Terms of Use, Accessibility Statement and Credits page, in Hebrew and English (`web/src/legal/`).
+
+- **Before deploying, fill in your name and contact email at the top of `web/src/lib/legal.ts`.** They're published on those pages. A test fails while they're empty, which also stops the Deploy workflow.
+- **If you change the Terms or Privacy Policy materially,** bump `TERMS_VERSION` in the same file. Everyone is asked to agree again the next time they use the site.
+- **If you add a service the browser talks to,** add it to the Privacy Policy and to the Content Security Policy in `vite.config.ts`, or browsers will block it.
+
+These pages were written for a free, non-commercial project and haven't been reviewed by a lawyer. MusicBrainz tags and genres are licensed for non-commercial use only, so charging for the site would need a [commercial license](https://metabrainz.org/supporters) first.
 
 ## Using it
 

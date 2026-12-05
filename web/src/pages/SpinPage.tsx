@@ -9,6 +9,7 @@ import { href, navigate } from '../lib/router.ts';
 import { fmtAgo, fmtTime, ordinal } from '../lib/format.ts';
 import { Turntable } from '../components/Turntable.tsx';
 import { Notice } from '../components/bits.tsx';
+import { LegalLinks } from '../components/LegalLinks.tsx';
 import { AuthPage } from './AuthPage.tsx';
 
 type Phase = 'cueing' | 'duplicate' | 'sending' | 'sent' | 'error' | 'invalid';
@@ -85,6 +86,7 @@ export function SpinPage({ id, doneListenId }: { id: string; doneListenId?: stri
         </a>
       </header>
 
+      <main className="spin-main">
       <div className="spin-stage">
         <Turntable playing={playing} labelImage={rec?.coverUrl} />
       </div>
@@ -121,7 +123,7 @@ export function SpinPage({ id, doneListenId }: { id: string; doneListenId?: stri
                 Log another spin anyway
               </button>
               <a className="btn btn-ghost" href={href(rec ? `/record/${id}` : '/')}>
-                Never mind
+                Don’t log it
               </a>
             </div>
           </div>
@@ -195,6 +197,8 @@ export function SpinPage({ id, doneListenId }: { id: string; doneListenId?: stri
 
         {mode === 'demo' && <p className="spin-demo-note">Demo mode: nothing is sent anywhere.</p>}
       </div>
+      </main>
+      <LegalLinks />
     </div>
   );
 }

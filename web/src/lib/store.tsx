@@ -12,6 +12,7 @@ import { enrichFromMusicBrainz } from '../../../shared/enrich.ts';
 import { supabase } from './supabase.ts';
 import * as api from './api.ts';
 import { storage, type Settings } from './config.ts';
+import { TERMS_VERSION } from './legal.ts';
 import { demoLibrary } from './demo.ts';
 
 export type Mode = 'demo' | 'live';
@@ -34,6 +35,9 @@ interface StoreValue {
   authReady: boolean;
   mode?: Mode;
   me?: Me;
+  /** Signed in, but hasn't agreed to the current Terms and Privacy Policy. */
+  needsTerms: boolean;
+  acceptTerms: () => Promise<void>;
   settings: Settings;
   status: 'idle' | 'loading' | 'ready' | 'error';
   error?: string;
@@ -77,6 +81,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [authReady, setAuthReady] = useState(!supabase);
   const [me, setMe] = useState<Me>();
+  const [needsTerms, setNeedsTerms] = useState(false);
   const [settings, setSettings] = useState<Settings>(storage.settings);
   const [status, setStatus] = useState<StoreValue['status']>('idle');
   const [error, setError] = useState<string>();
@@ -111,10 +116,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!userId) return;
     setStatus((s) => (s === 'ready' ? s : 'loading'));
     try {
-      const [profile, library] = await Promise.all([api.profileById(userId), api.fetchLibrary(userId)]);
+      const [profile, library, accepted] = await Promise.all([api.profileById(userId), api.fetchLibrary(userId), api.termsAccepted(TERMS_VERSION)]);
       if (!profile) throw new Error('Your profile is missing. Try signing out and in again.');
       setMe({ ...profile, ...(email ? { email } : {}) });
       setBase(library);
+      setNeedsTerms(!accepted);
       setStatus('ready');
       setError(undefined);
     } catch (err) {
@@ -133,6 +139,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       void load();
     } else {
       setMe(undefined);
+      setNeedsTerms(false);
       setBase(EMPTY);
       setStatus('idle');
     }
@@ -235,6 +242,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const resetLocal = () => {
     setMe(undefined);
+    setNeedsTerms(false);
     setBase(EMPTY);
     setPending([]);
     setStatus('idle');
@@ -246,6 +254,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     authReady,
     mode: demo ? 'demo' : session ? 'live' : undefined,
     me,
+    needsTerms,
+    acceptTerms: async () => {
+      await api.acceptTerms(TERMS_VERSION);
+      setNeedsTerms(false);
+    },
     settings,
     status,
     error,

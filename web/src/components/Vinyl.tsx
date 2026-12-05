@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from 'react';
+import { useCoversAllowed } from '../lib/consent.ts';
 
 interface VinylProps {
   size?: number | string;
@@ -15,6 +16,7 @@ interface VinylProps {
 /** A vinyl record in SVG: grooves, sheen and a center label. */
 export function Vinyl({ size = 200, labelImage, labelColor = '#d9622b', spinning = false, speed = 3.6, className = '', children }: VinylProps) {
   const id = useId().replace(/:/g, '');
+  const coversAllowed = useCoversAllowed();
   return (
     <svg
       className={`vinyl ${spinning ? 'is-spinning' : ''} ${className}`}
@@ -51,7 +53,7 @@ export function Vinyl({ size = 200, labelImage, labelColor = '#d9622b', spinning
           <circle key={i} cx="100" cy="100" r={40 + i * 2.6} fill="none" stroke="#fff" strokeOpacity={i % 5 === 0 ? 0.09 : 0.04} strokeWidth="0.6" />
         ))}
         <circle cx="100" cy="100" r="36" fill="#0c0b0a" />
-        {labelImage ? (
+        {labelImage && coversAllowed ? (
           <image href={labelImage} x="66" y="66" width="68" height="68" clipPath={`url(#label-${id})`} preserveAspectRatio="xMidYMid slice" />
         ) : (
           <circle cx="100" cy="100" r="34" fill={labelColor} />

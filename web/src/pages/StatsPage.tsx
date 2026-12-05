@@ -33,6 +33,8 @@ export function StatsPage({ route }: { route: Route }) {
 
   return (
     <div className="page stats-page">
+      {/* A profile's banner already holds that page's main heading. */}
+      {!readOnly && <h1 className="sr-only">Your stats</h1>}
       <RangePicker current={current} today={today} basePath={base || "/"} />
       {!readOnly && stats.unlinkedTags.length > 0 && (
         <Notice tone="warn">

@@ -103,14 +103,12 @@ export function buildRecord(input: {
   const artistCredit = credits.map((c) => `${c.name}${c.joinphrase ?? ''}`).join('').trim() || 'Unknown Artist';
   const primaryArtist = credits[0] ? artists.get(credits[0].artist.id) : undefined;
 
-  let genres = rankGenres([
+  const genres = rankGenres([
     { tags: rg?.genres, weight: 3 },
     { tags: release.genres, weight: 2 },
     { tags: primaryArtist?.genres, weight: 1 },
   ]);
-  if (!genres.length && discogs) genres = [...discogs.styles, ...discogs.genres].map((g) => g.toLowerCase()).slice(0, 5);
-
-  const tags = pickTags(genres, [rg?.tags, release.tags, discogs?.styles.map((s) => ({ name: s, count: 1 }))]);
+  const tags = pickTags(genres, [rg?.tags, release.tags]);
   const { tracks, durationMs } = tracksOf(release);
   const labelInfo = release['label-info']?.find((l) => l.label?.name) ?? release['label-info']?.[0];
   const secondary = rg?.['secondary-types']?.find((t) => SECONDARY_TYPES_THAT_MATTER.includes(t));
@@ -168,21 +166,8 @@ export async function enrichFromMusicBrainz(mb: MusicBrainz, mbid: string, log: 
   }
 
   const coverUrl = await mb.cover(release.id, rgId);
-  let discogs: DiscogsInfo | undefined;
   const discogsId = discogsReleaseId(release);
-  if (discogsId) {
-    const d = await mb.discogs(discogsId);
-    if (d) {
-      discogs = {
-        url: d.uri ?? `https://www.discogs.com/release/${discogsId}`,
-        genres: d.genres ?? [],
-        styles: d.styles ?? [],
-        ...(d.community?.have !== undefined ? { have: d.community.have } : {}),
-        ...(d.community?.want !== undefined ? { want: d.community.want } : {}),
-        ...(d.community?.rating?.average ? { rating: Math.round(d.community.rating.average * 100) / 100 } : {}),
-      };
-    }
-  }
+  const discogs = discogsId ? { url: `https://www.discogs.com/release/${discogsId}` } : undefined;
 
   const record = buildRecord({ release, releaseGroup, artists, coverUrl, discogs });
   log(`  → ${record.artistCredit} — ${record.title} (${record.year ?? 'year unknown'}) · ${record.genres.join(', ') || 'no genres yet'}`);

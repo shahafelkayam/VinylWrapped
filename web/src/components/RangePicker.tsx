@@ -12,13 +12,12 @@ export function RangePicker({ current, today, basePath }: { current: ResolvedRan
 
   return (
     <div className="range-picker">
-      <div className="tape-keys" role="radiogroup" aria-label="Time range">
+      <div className="tape-keys" role="group" aria-label="Time range">
         {presets(today).map((p) => (
           <button
             key={p.id}
             type="button"
-            role="radio"
-            aria-checked={current.id === p.id}
+            aria-pressed={current.id === p.id}
             className="tape-key"
             onClick={() => {
               setCustom(false);
@@ -28,7 +27,7 @@ export function RangePicker({ current, today, basePath }: { current: ResolvedRan
             {p.label}
           </button>
         ))}
-        <button type="button" role="radio" aria-checked={current.id === 'custom'} className="tape-key" onClick={() => setCustom((v) => !v)}>
+        <button type="button" aria-pressed={current.id === 'custom'} className="tape-key" onClick={() => setCustom((v) => !v)}>
           Custom
         </button>
       </div>
@@ -47,7 +46,7 @@ export function RangePicker({ current, today, basePath }: { current: ResolvedRan
             To <input type="date" value={to} min={from} max={today} onChange={(e) => setTo(e.target.value)} required />
           </label>
           <button className="btn btn-small" type="submit">
-            Play range
+            Show this range
           </button>
         </form>
       )}

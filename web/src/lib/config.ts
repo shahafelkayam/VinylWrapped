@@ -5,7 +5,13 @@ export interface Settings {
   weekend: number[];
 }
 
-const KEYS = { demo: 'vw.demo', settings: 'vw.settings' };
+/** Whether the visitor allowed album covers, which load from the Internet Archive. */
+export interface Consent {
+  covers: boolean;
+  at: string;
+}
+
+const KEYS = { demo: 'vw.demo', settings: 'vw.settings', consent: 'vw.consent' };
 
 function read<T>(key: string): T | undefined {
   try {
@@ -26,6 +32,8 @@ export const storage = {
   setDemo: (on: boolean) => write(KEYS.demo, on ? true : undefined),
   settings: (): Settings => ({ weekend: defaultWeekend(), ...read<Partial<Settings>>(KEYS.settings) }),
   setSettings: (s: Settings) => write(KEYS.settings, s),
+  consent: () => read<Consent>(KEYS.consent),
+  setConsent: (c: Consent) => write(KEYS.consent, c),
 };
 
 function defaultWeekend(): number[] {

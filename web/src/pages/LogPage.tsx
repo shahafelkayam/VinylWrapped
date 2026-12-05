@@ -83,7 +83,7 @@ export function LogPage() {
       ))}
       {listens.length > limit && (
         <button className="btn btn-ghost btn-block" onClick={() => setLimit((n) => n + 100)}>
-          Older spins
+          Show older spins
         </button>
       )}
     </div>

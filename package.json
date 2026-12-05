@@ -2,7 +2,7 @@
   "name": "vinylwrapped",
   "private": true,
   "version": "0.1.0",
-  "description": "Spotify-Wrapped-style stats for the records you actually spin, for everyone: NFC tags, Supabase accounts, GitHub Pages + Actions.",
+  "description": "Year-in-review stats for the records you actually spin, for everyone: NFC tags, Supabase accounts, GitHub Pages + Actions.",
   "type": "module",
   "engines": {
     "node": ">=24"

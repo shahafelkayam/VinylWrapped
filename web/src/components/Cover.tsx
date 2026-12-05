@@ -1,4 +1,5 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useCoversAllowed } from '../lib/consent.ts';
 
 interface CoverProps {
   record: { id: string; title: string; artistCredit: string; coverUrl?: string };
@@ -8,19 +9,20 @@ interface CoverProps {
   showText?: boolean;
 }
 
-/** Album art, or a generated retro sleeve when there is none (or it fails to load). */
+/** Album art, or a generated retro sleeve when there is none, it fails to load, or covers aren't allowed. */
 export function Cover({ record, size = '100%', className = '', showText = true }: CoverProps) {
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const allowed = useCoversAllowed();
   const style = { width: size, height: size };
-  if (record.coverUrl && !failed) {
+  if (record.coverUrl && allowed && !failed) {
     // Cover Art Archive redirects to archive.org, which can be slow: show the generated sleeve until the art arrives.
     return (
       <span className={`cover cover-stack ${loaded ? 'is-loaded' : ''} ${className}`} style={style}>
         {!loaded && <GeneratedCover seed={record.id || record.title} title={record.title} artist={record.artistCredit} showText={showText} />}
         <img
           src={record.coverUrl}
-          alt={`${record.title} by ${record.artistCredit}`}
+          alt={`Cover of ${record.title} by ${record.artistCredit}`}
           loading="lazy"
           decoding="async"
           onLoad={() => setLoaded(true)}
@@ -125,7 +127,7 @@ export function GeneratedCover({
   }
 
   return (
-    <svg className={className} style={style} viewBox="0 0 100 100" role="img" aria-label={`${title} by ${artist}`} preserveAspectRatio="xMidYMid slice">
+    <svg className={className} style={style} viewBox="0 0 100 100" role="img" aria-label={`Drawn cover for ${title} by ${artist}`} preserveAspectRatio="xMidYMid slice">
       <rect width="100" height="100" fill={bg} />
       {art}
       {showText && (

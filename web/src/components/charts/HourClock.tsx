@@ -35,7 +35,8 @@ export function HourClock({ hours }: { hours: number[] }) {
         {Array.from({ length: 9 }, (_, i) => (
           <circle key={i} cx={C} cy={C} r={R0 - 10 - i * 2.4} fill="none" stroke="#fff" strokeOpacity="0.06" />
         ))}
-        <circle cx={C} cy={C} r={22} fill={VIZ.series} />
+        {/* Darker than the bars, so the small "peak" text on top of it stays readable. */}
+        <circle cx={C} cy={C} r={22} fill="#a43f17" />
         <circle cx={C} cy={C} r={2.4} fill="#fbf5e8" />
         {hours.map((v, h) =>
           v > 0 ? <path key={h} d={sector(h, R0, R0 + Math.max(3, (v / max) * LEN))} fill={VIZ.series} opacity={tip.active?.label === formatHour(h) ? 0.7 : 1} /> : null,
@@ -55,6 +56,7 @@ export function HourClock({ hours }: { hours: number[] }) {
             d={sector(h, R0 - 2, R0 + LEN + 4, 1)}
             fill="transparent"
             className="hit"
+            role="img"
             {...tip.bind({ value: `${fmtNumber(v)} spins`, label: formatHour(h), extra: `${Math.round((v / total) * 100)}% of spins` })}
           />
         ))}

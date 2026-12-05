@@ -1,5 +1,5 @@
 // Your year in wax, told as full-screen story slides.
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { computeStats, type Stats } from '../../../shared/stats.ts';
 import { displayGenre } from '../../../shared/genres.ts';
 import { formatDate, formatHour, todayLocal } from '../../../shared/time.ts';
@@ -43,13 +43,13 @@ export function WrappedPage({ yearParam, play }: { yearParam?: string; play: boo
         <h1>
           {owner ? `@${owner.username}’s` : 'Your'} <span>{year}</span> on wax
         </h1>
-        <div className="year-chips" role="tablist" aria-label="Year">
+        <nav className="year-chips" aria-label="Year">
           {(years.length ? years : [thisYear]).map((y) => (
-            <a key={y} role="tab" aria-selected={y === year} href={link(`/wrapped/${y}`)} className="chip-year">
+            <a key={y} aria-current={y === year ? 'page' : undefined} href={link(`/wrapped/${y}`)} className="chip-year">
               {y}
             </a>
           ))}
-        </div>
+        </nav>
         {enough ? (
           <>
             <button className="btn btn-big" onClick={() => navigate(viewPath(base, `/wrapped/${year}?play=1`))}>
@@ -307,16 +307,35 @@ function MiniClock({ hours }: { hours: number[] }) {
 function Story({ stats, year, name, onClose }: { stats: Stats; year: number; name?: string; onClose: () => void }) {
   const slides = useMemo(() => buildSlides(stats, year, name), [stats, year, name]);
   const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const [held, setHeld] = useState(false);
+  // Slides advance by themselves unless your device asks for less motion; either way you can pause them.
+  const [paused, setPaused] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   const next = useCallback(() => setIndex((i) => (i < slides.length - 1 ? i + 1 : i)), [slides.length]);
   const prev = useCallback(() => setIndex((i) => Math.max(0, i - 1)), []);
 
+  // Focus starts in the dialog, stays there, and goes back where it was when the story closes.
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    dialogRef.current?.focus();
+    return () => before?.focus();
+  }, []);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowRight' || e.key === ' ') next();
+      const onButton = e.target instanceof HTMLButtonElement;
+      if (e.key === 'ArrowRight' || (e.key === ' ' && !onButton)) next();
       else if (e.key === 'ArrowLeft') prev();
       else if (e.key === 'Escape') onClose();
+      else if (e.key === 'Tab') {
+        const items = [...(dialogRef.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])];
+        const edge = e.shiftKey ? items[0] : items.at(-1);
+        if (items.length && (document.activeElement === edge || !items.includes(document.activeElement as HTMLButtonElement))) {
+          e.preventDefault();
+          (e.shiftKey ? items.at(-1) : items[0])?.focus();
+        }
+      }
     };
     window.addEventListener('keydown', onKey);
     document.body.style.overflow = 'hidden';
@@ -330,33 +349,47 @@ function Story({ stats, year, name, onClose }: { stats: Stats; year: number; nam
   const last = index === slides.length - 1;
 
   return (
-    <div className={`story tone-${slide.tone}`} role="dialog" aria-modal="true" aria-label={`Your ${year} Wrapped`}>
+    <div ref={dialogRef} tabIndex={-1} className={`story tone-${slide.tone}`} role="dialog" aria-modal="true" aria-label={`Your ${year} Wrapped`}>
       <div className="story-progress">
         {slides.map((s, i) => (
           <span key={s.id} className={i < index ? 'done' : i === index ? 'active' : ''}>
             {i === index && !last && (
-              <i style={{ animationDuration: `${SLIDE_MS}ms`, animationPlayState: paused ? 'paused' : 'running' }} onAnimationEnd={next} />
+              <i style={{ animationDuration: `${SLIDE_MS}ms`, animationPlayState: paused || held ? 'paused' : 'running' }} onAnimationEnd={next} />
             )}
             {i === index && last && <i className="full" />}
           </span>
         ))}
       </div>
-      <button className="story-close" onClick={onClose} aria-label="Close">
-        ✕
-      </button>
+      <div className="story-controls">
+        <button type="button" className="story-button" onClick={prev} disabled={index === 0} aria-label="Previous slide">
+          ‹
+        </button>
+        <button type="button" className="story-button" onClick={() => setPaused((v) => !v)} aria-label={paused ? 'Resume slides' : 'Pause slides'}>
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d={paused ? 'M8 5v14l11-7z' : 'M7 5h4v14H7zM13 5h4v14h-4z'} />
+          </svg>
+        </button>
+        <button type="button" className="story-button" onClick={next} disabled={last} aria-label="Next slide">
+          ›
+        </button>
+        <button type="button" className="story-button" onClick={onClose} aria-label="Close story">
+          ✕
+        </button>
+      </div>
       <div
         className="story-tap"
-        onPointerDown={() => setPaused(true)}
+        onPointerDown={() => setHeld(true)}
         onPointerUp={(e) => {
-          setPaused(false);
+          setHeld(false);
           const x = e.clientX / window.innerWidth;
           if (x < 0.3) prev();
           else if (!last) next();
         }}
-        onPointerCancel={() => setPaused(false)}
+        onPointerCancel={() => setHeld(false)}
       />
-      <div className="story-slide" key={slide.id}>
-        {slide.body}
+      {/* Announce each slide only while it's not racing ahead on its own. */}
+      <div className="story-slide" aria-live={paused ? 'polite' : 'off'}>
+        <div key={slide.id}>{slide.body}</div>
       </div>
       {last && (
         <div className="story-actions">

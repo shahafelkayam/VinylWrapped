@@ -39,7 +39,7 @@ export function friendlyError(err: unknown): string {
   const msg = e?.message ?? String(err);
   if (/Failed to fetch|NetworkError|Load failed/i.test(msg)) return 'Can’t reach the server. Check your connection and try again.';
   if (/JWT expired|invalid JWT|refresh token/i.test(msg)) return 'Your session expired. Please sign in again.';
-  if (/record_data_cover/.test(msg)) return 'Covers can only come from the Cover Art Archive or Discogs.';
+  if (/record_data_cover/.test(msg)) return 'Covers can only come from the Cover Art Archive.';
   if (/record_id_format|listen_record_format/.test(msg)) return 'Tag ids use lowercase letters, numbers and dashes.';
   if (/username_format/.test(msg)) return 'Usernames are 3–20 lowercase letters, numbers or underscores.';
   if (/username_not_reserved/.test(msg)) return 'That username is reserved. Pick another one.';
@@ -61,7 +61,7 @@ function check<T>(res: { data: T; error: unknown }): T {
 const str = (v: unknown, max = 300) => (typeof v === 'string' && v.trim() ? v.slice(0, max) : undefined);
 const int = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : undefined);
 const strList = (v: unknown, max = 20) => (Array.isArray(v) ? v.map((x) => str(x, 80)).filter((x): x is string => !!x).slice(0, max) : []);
-const SAFE_COVER = /^https:\/\/(coverartarchive\.org|([a-z0-9-]+\.)*archive\.org|i\.discogs\.com)\//;
+const SAFE_COVER = /^https:\/\/(coverartarchive\.org|([a-z0-9-]+\.)*archive\.org)\//;
 
 /** Coerces stored record data into the shape the app expects, dropping anything unexpected. */
 export function normalizeRecordFields(data: unknown): RecordFields {
@@ -110,14 +110,7 @@ export function normalizeRecordFields(data: unknown): RecordFields {
   for (const [k, v] of optional) if (v !== undefined) (fields as unknown as Record<string, unknown>)[k] = v;
   const disc = d.discogs as Record<string, unknown> | undefined;
   if (disc && typeof disc === 'object' && typeof disc.url === 'string' && /^https:\/\/(www\.)?discogs\.com\//.test(disc.url)) {
-    fields.discogs = {
-      url: disc.url,
-      genres: strList(disc.genres, 6),
-      styles: strList(disc.styles, 10),
-      ...(int(disc.have) !== undefined ? { have: int(disc.have) } : {}),
-      ...(int(disc.want) !== undefined ? { want: int(disc.want) } : {}),
-      ...(typeof disc.rating === 'number' ? { rating: Math.round(disc.rating * 100) / 100 } : {}),
-    };
+    fields.discogs = { url: disc.url };
   }
   return fields;
 }
@@ -253,6 +246,9 @@ export interface SignUpInput {
   email: string;
   password: string;
   displayName?: string;
+  visibility: Visibility;
+  /** The version of the Terms and Privacy Policy agreed to in the form. */
+  termsVersion: string;
 }
 
 /** Returns true when the account is ready to use, false when the email must be confirmed first. */
@@ -264,12 +260,22 @@ export async function signUp(input: SignUpInput): Promise<boolean> {
     email: input.email.trim(),
     password: input.password,
     options: {
-      data: { username, ...(input.displayName?.trim() ? { display_name: input.displayName.trim() } : {}) },
+      data: { username, visibility: input.visibility, terms_version: input.termsVersion, ...(input.displayName?.trim() ? { display_name: input.displayName.trim() } : {}) },
       emailRedirectTo: siteUrl(),
     },
   });
   if (error) throw new Error(friendlyError(error));
   return Boolean(data.session);
+}
+
+/** Treats an error as "yes", so a database that's still being updated can't lock anyone out of their account. */
+export async function termsAccepted(version: string): Promise<boolean> {
+  const { data, error } = await requireSupabase().rpc('terms_accepted', { p_version: version });
+  return error ? true : Boolean(data);
+}
+
+export async function acceptTerms(version: string): Promise<void> {
+  check(await requireSupabase().rpc('accept_terms', { p_version: version }));
 }
 
 export async function updatePassword(password: string): Promise<void> {

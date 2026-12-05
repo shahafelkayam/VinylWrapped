@@ -24,13 +24,9 @@ export interface Track {
   lengthMs?: number;
 }
 
+/** A link to the release on Discogs, which MusicBrainz provides. Discogs' own data isn't fetched or stored. */
 export interface DiscogsInfo {
   url: string;
-  genres: string[];
-  styles: string[];
-  have?: number;
-  want?: number;
-  rating?: number;
 }
 
 export interface VinylRecord {

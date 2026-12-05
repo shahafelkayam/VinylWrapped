@@ -8,10 +8,19 @@ export interface Route {
   query: URLSearchParams;
 }
 
+/** A mistyped link can hold invalid escapes, which should lead to the 404 page rather than a crash. */
+function decodePart(part: string): string {
+  try {
+    return decodeURIComponent(part);
+  } catch {
+    return part;
+  }
+}
+
 function parse(): Route {
   const raw = location.hash.replace(/^#/, '') || '/';
   const [path, qs = ''] = raw.split('?');
-  return { path, parts: path.split('/').filter(Boolean).map(decodeURIComponent), query: new URLSearchParams(qs) };
+  return { path, parts: path.split('/').filter(Boolean).map(decodePart), query: new URLSearchParams(qs) };
 }
 
 export function useRoute(): Route {

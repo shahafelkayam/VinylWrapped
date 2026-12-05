@@ -97,6 +97,7 @@ function Columns({
               height={innerH}
               fill="transparent"
               className="hit"
+              role="img"
               {...tip.bind({ value: `${fmtNumber(d.value)} ${unit}`, label: d.title, extra: d.detail })}
             />
           </g>

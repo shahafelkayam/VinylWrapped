@@ -1,10 +1,13 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { useStore } from './lib/store.tsx';
 import { href, navigate, useRoute, type Route } from './lib/router.ts';
 import { plural } from './lib/format.ts';
+import { isLegalPage } from './lib/legal.ts';
 import { ViewProvider } from './lib/view.tsx';
 import { Notice, Spinner, Stripes } from './components/bits.tsx';
 import { Vinyl } from './components/Vinyl.tsx';
+import { ConsentBanner } from './components/Consent.tsx';
+import { LegalLinks } from './components/LegalLinks.tsx';
 import { AuthPage } from './pages/AuthPage.tsx';
 import { StatsPage } from './pages/StatsPage.tsx';
 import { SpinPage } from './pages/SpinPage.tsx';
@@ -16,6 +19,8 @@ import { SettingsPage } from './pages/SettingsPage.tsx';
 import { WrappedPage } from './pages/WrappedPage.tsx';
 import { PeoplePage } from './pages/PeoplePage.tsx';
 import { ProfilePage } from './pages/ProfilePage.tsx';
+import { LegalPage } from './pages/LegalPage.tsx';
+import { TermsGate } from './pages/TermsGate.tsx';
 
 const NAV: { to: string; page: string; label: string; icon: ReactNode }[] = [
   { to: '/', page: '', label: 'Stats', icon: '◉' },
@@ -42,25 +47,69 @@ function PeopleIcon() {
   );
 }
 
-/** Pages anyone can open, signed in or not (public profiles and the directory). */
-const PUBLIC_PAGES = new Set(['u', 'people']);
+/** Pages that need an account. Everything else opens for anyone: public profiles, the directory, the legal pages and the 404. */
+const PRIVATE_PAGES = new Set(['', 'login', 'signup', 'wrapped', 'crate', 'record', 'add', 'log', 'settings']);
+
+const TITLES: Record<string, string> = {
+  '': 'Your stats',
+  wrapped: 'Wrapped',
+  crate: 'Your crate',
+  record: 'Record',
+  add: 'Add a record',
+  log: 'Logbook',
+  settings: 'Settings',
+  people: 'People',
+  spin: 'Logging a spin',
+  spun: 'Spin logged',
+  demo: 'Demo',
+  privacy: 'Privacy Policy',
+  cookies: 'Cookie Policy',
+  terms: 'Terms of Use',
+  accessibility: 'Accessibility Statement',
+  credits: 'Credits and Copyright',
+};
+
+function pageTitle(page: string, route: Route, signedIn: boolean): string {
+  if (!signedIn && PRIVATE_PAGES.has(page)) return page === 'signup' ? 'Sign up' : 'Sign in';
+  if (page === 'u') return `@${route.parts[1] ?? ''}`;
+  return Object.hasOwn(TITLES, page) ? TITLES[page] : 'Page not found';
+}
 
 export function App() {
   const route = useRoute();
-  const { mode, authReady, backend } = useStore();
+  const { mode } = useStore();
   const page = route.parts[0] ?? '';
+  const title = pageTitle(page, route, Boolean(mode));
+
+  useEffect(() => {
+    document.title = `${title} · VinylWrapped`;
+  }, [title]);
+
+  return (
+    <>
+      <Screen route={route} page={page} />
+      <ConsentBanner />
+    </>
+  );
+}
+
+function Screen({ route, page }: { route: Route; page: string }) {
+  const { mode, authReady, backend, needsTerms } = useStore();
 
   // Email confirmation links arrive with tokens in the URL; Supabase picks them up.
   if (/access_token=|error_description=/.test(route.path) && !route.path.startsWith('/')) return <AuthCallback />;
   if (!authReady) return <Spinner label="Cueing up…" />;
 
+  // Legal pages stay readable, and Settings is how you'd delete an account instead of agreeing.
+  if (needsTerms && !isLegalPage(page) && page !== 'settings') return <TermsGate />;
+
   // Tag scans get their own full-screen experience (and their own sign-in prompt).
   if (page === 'spin' || page === 'spun') return <SpinPage id={route.parts[1] ?? ''} doneListenId={page === 'spun' ? route.parts[2] : undefined} />;
   if (page === 'demo' && !backend) return <DemoLink />;
-  if (!mode && !PUBLIC_PAGES.has(page)) return <AuthPage initialTab={page === 'signup' ? 'signup' : 'signin'} returnTo={page === 'login' || page === 'signup' ? '/' : undefined} />;
+  if (!mode && PRIVATE_PAGES.has(page)) return <AuthPage initialTab={page === 'signup' ? 'signup' : 'signin'} returnTo={page === 'login' || page === 'signup' ? '/' : undefined} />;
 
   return (
-    <Layout page={page}>
+    <Layout page={page} path={route.path}>
       <Content route={route} page={page} />
     </Layout>
   );
@@ -116,6 +165,7 @@ function Content({ route, page }: { route: Route; page: string }) {
     );
   }
   if (page === 'people') return <PeoplePage />;
+  if (isLegalPage(page)) return <LegalPage id={page} route={route} />;
 
   if (status === 'loading' || (status === 'idle' && mode === 'live')) return <Spinner label="Cueing up your crate…" />;
   if (status === 'error') {
@@ -160,22 +210,37 @@ function NotFound() {
       <section className="card quiet-card">
         <Vinyl size={110} />
         <div>
-          <h1>Wrong groove</h1>
-          <p>
-            This page skipped. <a href={href('/')}>Back to the start</a>
-          </p>
+          <h1>Page not found</h1>
+          <p>This page skipped: the link may be wrong or out of date.</p>
+          <a className="btn" href={href('/')}>
+            Go to the home page
+          </a>
         </div>
       </section>
     </div>
   );
 }
 
-function Layout({ page, children }: { page: string; children: ReactNode }) {
+function Layout({ page, path, children }: { page: string; path: string; children: ReactNode }) {
   const { mode, me, pending, error, status, clearError } = useStore();
   const signedOut = !mode;
   const nav = signedOut ? NAV.filter((n) => n.page === 'people') : NAV;
+  const mainRef = useRef<HTMLElement>(null);
+  const lastPath = useRef(path);
+
+  // The page changes without a reload, so tell keyboard and screen reader users by moving focus to the new content.
+  useEffect(() => {
+    if (lastPath.current === path) return;
+    lastPath.current = path;
+    mainRef.current?.focus({ preventScroll: true });
+  }, [path]);
+
   return (
     <div className="app">
+      {/* A button rather than a #main link: hashes are this site's routes. */}
+      <button type="button" className="skip-link" onClick={() => mainRef.current?.focus()}>
+        Skip to main content
+      </button>
       <header className="topbar">
         <a href={href('/')} className="logo">
           <Vinyl size={30} spinning={pending.length > 0} speed={1.6} className="logo-disc" />
@@ -223,7 +288,9 @@ function Layout({ page, children }: { page: string; children: ReactNode }) {
           </Notice>
         </div>
       )}
-      <main>{children}</main>
+      <main id="main" ref={mainRef} tabIndex={-1}>
+        {children}
+      </main>
       <footer className="footer">
         <span>VinylWrapped · side B ends here</span>
         {!signedOut && (
@@ -232,6 +299,7 @@ function Layout({ page, children }: { page: string; children: ReactNode }) {
             <a href={href('/settings?section=nfc')}>NFC setup</a>
           </span>
         )}
+        <LegalLinks />
       </footer>
     </div>
   );
