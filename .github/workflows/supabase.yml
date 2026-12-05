@@ -46,13 +46,14 @@ jobs:
       - name: Test the schema and security rules
         run: npx vitest run supabase
 
-      # Pinned: CLI 3 changed `db push` to target a local database unless told otherwise.
+      # Pinned: CLI 3 changed `db push` to target a local database unless told otherwise, and to ask
+      # before touching production (--yes answers, since a workflow can't).
       - uses: supabase/setup-cli@v3
         with:
           version: 3.5.0
 
       - run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
       - name: Apply migrations
-        run: supabase db push --remote
+        run: supabase db push --remote --yes
       - name: Deploy the sign-in function
-        run: supabase functions deploy auth-login --project-ref "$SUPABASE_PROJECT_REF"
+        run: supabase functions deploy auth-login --project-ref "$SUPABASE_PROJECT_REF" --yes
