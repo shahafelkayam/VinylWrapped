@@ -1,11 +1,11 @@
 # Applies the database schema (tables, security rules, functions) and deploys the auth-login
-# Edge Function to your Supabase project. Runs when anything under supabase/ changes on main.
+# Edge Function to your Supabase project. Runs when anything under supabase/ (or this file) changes on main.
 name: Database
 
 on:
   push:
     branches: [main]
-    paths: ['supabase/**']
+    paths: ['supabase/**', '.github/workflows/supabase.yml']
   workflow_dispatch:
 
 permissions:
@@ -46,12 +46,13 @@ jobs:
       - name: Test the schema and security rules
         run: npx vitest run supabase
 
+      # Pinned: CLI 3 changed `db push` to target a local database unless told otherwise.
       - uses: supabase/setup-cli@v3
         with:
-          version: latest
+          version: 3.5.0
 
       - run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
       - name: Apply migrations
-        run: supabase db push
+        run: supabase db push --remote
       - name: Deploy the sign-in function
         run: supabase functions deploy auth-login --project-ref "$SUPABASE_PROJECT_REF"

@@ -19,8 +19,11 @@ jobs:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
         run: |
-          if [ -z "$SUPABASE_URL" ]; then echo "SUPABASE_URL isn't set yet; nothing to ping."; exit 0; fi
+          # A pasted variable can carry a stray newline or space, which curl refuses in a URL.
+          url=$(printf '%s' "$SUPABASE_URL" | tr -d '[:space:]'); url=${url%/}
+          key=$(printf '%s' "$SUPABASE_PUBLISHABLE_KEY" | tr -d '[:space:]')
+          if [ -z "$url" ]; then echo "SUPABASE_URL isn't set yet; nothing to ping."; exit 0; fi
           curl --fail --silent --show-error --max-time 30 \
-            -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
-            "$SUPABASE_URL/rest/v1/profiles?select=username&limit=1" > /dev/null
+            -H "apikey: $key" \
+            "$url/rest/v1/profiles?select=username&limit=1" > /dev/null
           echo "Database is awake."
